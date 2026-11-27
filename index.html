@@ -35,12 +35,32 @@ header { position: sticky; top: 0; z-index: 30; background: rgba(8,7,10,.92); ba
 .sigil circle, .sigil line, .sigil path, .sigil polygon { fill: none; stroke: var(--red-hi); stroke-width: 6; }
 .marca { flex: 1; min-width: 0; }
 .marca small { display: block; font: 600 9px var(--f-mono); letter-spacing: .3em; color: var(--red-hi); text-transform: uppercase; }
-.marca b { font: 400 19px/1.1 var(--f-type); }
+.marca b { display: block; font: 400 19px/1.1 var(--f-type); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 420px) { .marca b { font-size: 17px; } }
 .btn-busca { display: flex; align-items: center; gap: 8px; background: var(--panel2); border: 1px solid var(--line2); border-radius: 22px; padding: 8px 14px; color: var(--muted); font-size: 14px; }
-.chips { display: flex; gap: 6px; overflow-x: auto; padding: 0 14px 10px; max-width: 980px; margin: 0 auto; scrollbar-width: none; }
-.chips::-webkit-scrollbar { display: none; }
-.chips button { flex: none; background: transparent; border: 1px solid var(--line2); border-radius: 18px; padding: 6px 13px; font-size: 13.5px; color: var(--muted); white-space: nowrap; }
-.chips button.on { background: var(--red); border-color: var(--red-hi); color: #fff; }
+.menu-btn { flex: none; width: 42px; height: 42px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px; border-radius: 10px; border: 1px solid var(--line2); background: var(--panel2); cursor: pointer; }
+.menu-btn span { display: block; width: 18px; height: 2px; border-radius: 2px; background: var(--text); }
+.gaveta-fundo { position: fixed; inset: 0; z-index: 65; background: rgba(0,0,0,.6); backdrop-filter: blur(2px); }
+.gaveta { position: fixed; top: 0; bottom: 0; left: 0; z-index: 66; width: min(300px, 86vw); background: var(--panel); border-right: 1px solid var(--line2); box-shadow: 10px 0 40px rgba(0,0,0,.5);
+  transform: translateX(-105%); visibility: hidden; transition: transform .22s ease, visibility 0s linear .22s; overflow-y: auto; overscroll-behavior: contain;
+  padding: calc(10px + env(safe-area-inset-top)) 10px calc(20px + env(safe-area-inset-bottom)); }
+.gaveta.aberta { transform: none; visibility: visible; transition: transform .22s ease; }
+.gaveta-topo { display: flex; align-items: center; justify-content: space-between; padding: 6px 6px 12px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.gaveta-topo b { font: 400 18px var(--f-type); }
+.gaveta-x { background: none; border: 0; color: var(--muted); font-size: 20px; padding: 6px 10px; cursor: pointer; }
+.gaveta-grupo { font: 600 10px var(--f-mono); letter-spacing: .25em; text-transform: uppercase; color: var(--red-hi); padding: 12px 10px 6px; }
+.gaveta button.item { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 11px 12px; border: 0; border-radius: 10px; background: none; color: var(--text); font-size: 15px; cursor: pointer; }
+.gaveta button.item .ic { width: 24px; text-align: center; font-size: 17px; flex: none; }
+.gaveta button.item:hover { background: var(--panel2); }
+.gaveta button.item.on { background: rgba(193,18,31,.18); color: #fff; box-shadow: inset 3px 0 0 var(--red-hi); }
+@media (prefers-reduced-motion: reduce) { .gaveta, .gaveta.aberta { transition: none; } }
+@media (max-width: 420px) { .topo .sigil { display: none; } }
+.tabs.quebra { flex-wrap: wrap; overflow: visible; margin: 0 0 12px; padding: 0; }
+.tabs.quebra button { padding: 9px 12px; }
+.cat-filtro { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 14px; }
+.cat-filtro > span { font: 600 10px var(--f-mono); letter-spacing: .2em; color: var(--dim); text-transform: uppercase; margin-right: 2px; }
+.cat-filtro button { min-width: 40px; padding: 7px 11px; border-radius: 9px; border: 1px solid var(--line2); background: transparent; color: var(--muted); font: 600 13px var(--f-mono); }
+.cat-filtro button.on { background: var(--red); border-color: var(--red-hi); color: #fff; }
 
 main { max-width: 980px; margin: 0 auto; padding: 18px 14px 40px; }
 .pagina { animation: entra .25s ease; }
@@ -312,12 +332,17 @@ td .addbtn { float: right; margin-left: 8px; }
 <div class="grain"></div>
 <header id="hdr">
   <div class="topo">
+    <button class="menu-btn" id="abrir-menu" aria-label="Abrir menu" aria-expanded="false" aria-controls="gaveta"><span></span><span></span><span></span></button>
     <svg class="sigil" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><line x1="4" y1="50" x2="96" y2="50"/><path d="M28 50 Q50 30 72 50 Q50 70 28 50Z"/></svg>
     <div class="marca"><small>Ordo Realitas</small><b>Guia do Agente</b></div>
     <button class="btn-busca" id="abrir-busca" aria-label="Buscar">🔎 <span>Buscar</span></button>
   </div>
-  <nav class="chips" id="chips"></nav>
 </header>
+<div class="gaveta-fundo" id="gaveta-fundo" hidden></div>
+<nav class="gaveta" id="gaveta" aria-label="Menu" aria-hidden="true">
+  <div class="gaveta-topo"><b>Guia do Agente</b><button class="gaveta-x" id="fechar-menu" aria-label="Fechar menu">✕</button></div>
+  <div id="gaveta-itens"></div>
+</nav>
 <main id="main"></main>
 
 <button class="fab" id="fab" aria-label="Rolar dados">d20</button>
@@ -731,7 +756,7 @@ const VIEWS = [
   ['inicio', 'Início'], ['agente', 'Meu agente'], ['diario', '📓 Diário'], ['equipe', '👥 Equipe'], ['combate', '⚔️ Combate'], ['favoritos', '⭐ Favoritos'], ['criar', 'Criar agente'], ['classes', 'Classes'], ['origens', 'Origens'], ['pericias', 'Perícias'],
   ['regras', 'Regras'], ['condicoes', 'Condições'], ['efeitos', '🎭 Efeitos na mesa'], ['equip', 'Equipamento'], ['rituais', 'Rituais'], ['poderes', 'Poderes paranormais']
 ];
-const ST = { classe: store.get('classe', 'combatente'), regra: 'Básico', equip: 'Armas', armaF: 'Todas', ritEl: 'Todos', ritC: 0, ritQ: '', invQ: '', emG: 'Mente' };
+const ST = { classe: store.get('classe', 'combatente'), regra: 'Básico', equip: 'Armas', armaF: 'Todas', catF: 'Todas', ritEl: 'Todos', ritC: 0, ritQ: '', invQ: '', emG: 'Mente' };
 
 /* ---------- render ---------- */
 const R = {};
@@ -806,9 +831,17 @@ R.condicoes = () => `<div class="eyebrow">Condições</div><h1 class="titulo">Co
   ${CONDICOES.map(c => `<div class="card" id="${slug('cond-' + c.nome)}" style="padding:12px 14px"><div class="row"><b style="font-size:16px;flex:1">${esc(c.nome)}</b>${c.tipo !== '—' ? `<span class="tag">${esc(c.tipo)}</span>` : ''}${A.cond.includes(c.nome) ? `<button class="tag red" data-a="em-rm" data-v="${esc(c.nome)}">✓ em mim</button>` : `<button class="tag" data-a="em-add" data-v="${esc(c.nome)}">＋ em mim</button>`}</div><div class="small" style="margin-top:4px">${esc(c.efeito)}</div></div>`).join('')}`;
 
 const ABAS_EQ = ['Patente & carga', 'Armas', 'Munição & mods', 'Proteções', 'Itens gerais', 'Paranormais'];
+// Filtro por categoria (0 a IV); "Minha patente" mostra só o que a patente do agente libera.
+const CATS = ['0', 'I', 'II', 'III', 'IV'];
+const catN = c => { const i = CATS.indexOf(String(c).trim()); return i < 0 ? 0 : i; };
+function catMaxPatente() { const p = PATENTES.find(x => x.nome === A.patente) || PATENTES[0]; let m = 0; p.itens.forEach((q, i) => { if (q) m = i + 1; }); return m; }
+const catOk = c => ST.catF === 'Todas' ? true : ST.catF === 'patente' ? catN(c) <= catMaxPatente() : catN(c) === catN(ST.catF);
 R.equip = () => {
+  const comCat = ST.equip !== 'Patente & carga';
   let h = `<div class="eyebrow">Equipamento</div><h1 class="titulo">Equipamento</h1><p class="sub">Categoria (0 a IV) define o que sua patente libera; espaços definem o que você carrega. Toque em <b style="color:#9fe0b4">＋</b> para mandar o item ao inventário de ${esc(A.nome || 'seu agente')}.</p>
-  <div class="tabs">${ABAS_EQ.map(a => `<button class="${ST.equip === a ? 'on' : ''}" data-equip="${a}">${a}</button>`).join('')}</div>`;
+  <div class="tabs quebra">${ABAS_EQ.map(a => `<button class="${ST.equip === a ? 'on' : ''}" data-equip="${a}">${a}</button>`).join('')}</div>
+  ${comCat ? `<div class="cat-filtro" role="group" aria-label="Filtrar por categoria"><span>Categoria</span>${['Todas', ...CATS].map(c => `<button class="${ST.catF === c ? 'on' : ''}" data-catf="${c}">${c}</button>`).join('')}<button class="${ST.catF === 'patente' ? 'on' : ''}" data-catf="patente" title="Até a categoria que a patente ${esc(A.patente || 'Recruta')} libera">Minha patente (até ${CATS[catMaxPatente()]})</button></div>` : ''}`;
+  const vazio = '<p class="small dim">Nada nesta categoria.</p>';
   if (ST.equip === 'Patente & carga') h += `<div class="card"><h3>Patentes</h3><div class="tw"><table><thead><tr><th>Patente</th><th>PP</th><th>Crédito</th><th>I</th><th>II</th><th>III</th><th>IV</th></tr></thead><tbody>${PATENTES.map(p => `<tr><td><b>${p.nome}</b></td><td class="n">${p.pp}</td><td>${p.credito}</td>${p.itens.map(n => `<td class="n">${n || '—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="small muted">Itens de categoria 0 são livres (só limitados pela carga). Colunas I–IV: quantos itens daquela categoria por missão.</p></div>
     <div class="card"><h3>Pontos de prestígio por missão</h3><table><tbody>${PRESTIGIO.map(([e, v]) => `<tr><td>${e}</td><td class="n">${v}</td></tr>`).join('')}</tbody></table></div>
     <div class="card"><h3>Limite de crédito</h3>${CREDITO.map(([n, t]) => `<p class="small"><b>${n}.</b> ${esc(t)}</p>`).join('')}</div>
@@ -817,20 +850,21 @@ R.equip = () => {
       <p class="small muted">Empunhe no máximo 2 itens. Guardar = ação de movimento; largar = livre. Vestir = ação padrão; tirar = movimento.</p></div>`;
   if (ST.equip === 'Armas') {
     const F = ['Todas', 'Simples', 'Tática', 'Pesada', 'Corpo a corpo', 'Disparo', 'Fogo'];
-    const L = ARMAS.filter(a => ST.armaF === 'Todas' || a[1] === ST.armaF || a[2] === ST.armaF);
+    const L = ARMAS.filter(a => (ST.armaF === 'Todas' || a[1] === ST.armaF || a[2] === ST.armaF) && catOk(a[4]));
     h += `<div class="card small"><b>Proficiência:</b> todos usam simples; combatentes, táticas; pesadas exigem poder. Sem proficiência: –2d20 no ataque.<br><b>Corpo a corpo</b> usa Luta e soma FOR no dano; <b>arremesso</b> soma FOR; <b>disparo/fogo</b> não soma atributo.<br><b>Ágil:</b> pode usar AGI no ataque e dano. <b>Automática:</b> rajada dá –1d20 e +1 dado de dano.<br><b>Crítico:</b> 20 natural (ou margem) multiplica os dados de dano. Alcances: curto 9m · médio 18m · longo 36m · extremo 90m (até o dobro com –1d20).</div>
       <div class="filtros">${F.map(f => `<button class="${ST.armaF === f ? 'on' : ''}" data-armaf="${f}">${f}</button>`).join('')}</div>
       <div class="tw"><table><thead><tr><th>Arma</th><th>Cat</th><th>Dano</th><th>Crít.</th><th>Alc.</th><th>Tipo</th><th>Esp.</th></tr></thead><tbody>
-      ${L.map(a => `<tr id="${slug('arma-' + a[0])}"><td>${btnInv('a:' + ARMAS.indexOf(a))}<b>${a[0]}</b><div class="dim" style="font-size:11.5px">${a[1]} · ${a[2]} · ${a[3]}</div>${a[10] ? `<div class="small muted">${esc(a[10])}</div>` : ''}</td><td class="n">${a[4]}</td><td class="n">${a[5]}</td><td class="n">${a[6]}</td><td class="n">${a[7]}</td><td class="n">${a[8]}</td><td class="n">${a[9]}</td></tr>`).join('')}</tbody></table></div>
+      ${L.map(a => `<tr id="${slug('arma-' + a[0])}"><td>${btnInv('a:' + ARMAS.indexOf(a))}<b>${a[0]}</b><div class="dim" style="font-size:11.5px">${a[1]} · ${a[2]} · ${a[3]}</div>${a[10] ? `<div class="small muted">${esc(a[10])}</div>` : ''}</td><td class="n">${a[4]}</td><td class="n">${a[5]}</td><td class="n">${a[6]}</td><td class="n">${a[7]}</td><td class="n">${a[8]}</td><td class="n">${a[9]}</td></tr>`).join('') || `<tr><td colspan="7">${vazio}</td></tr>`}</tbody></table></div>
       <p class="small dim">Tipos: C corte · I impacto · P perfuração · B balístico. Arma improvisada: 1d6 com –1d20. Desarmado: 1d3 não letal.</p>`;
   }
-  if (ST.equip === 'Munição & mods') h += `<div class="card"><h3>Munições</h3><p class="small muted">Cada pacote dura um número de cenas, não importa quantos tiros.</p><table><thead><tr><th>Munição</th><th>Cat</th><th>Esp.</th><th>Uso</th></tr></thead><tbody>${MUNICOES.map((m, i) => `<tr><td>${btnInv('m:' + i)}<b>${m[0]}</b></td><td class="n">${m[1]}</td><td class="n">${m[2]}</td><td class="small">${m[3]}</td></tr>`).join('')}</tbody></table></div>
+  if (ST.equip === 'Munição & mods') h += `<div class="card"><h3>Munições</h3><p class="small muted">Cada pacote dura um número de cenas, não importa quantos tiros.</p><table><thead><tr><th>Munição</th><th>Cat</th><th>Esp.</th><th>Uso</th></tr></thead><tbody>${MUNICOES.map((m, i) => catOk(m[1]) ? `<tr><td>${btnInv('m:' + i)}<b>${m[0]}</b></td><td class="n">${m[1]}</td><td class="n">${m[2]}</td><td class="small">${m[3]}</td></tr>` : '').join('') || `<tr><td colspan="4">${vazio}</td></tr>`}</tbody></table></div>
     <div class="card"><h3>Modificações de armas</h3><p class="small muted">Cada modificação sobe a categoria da arma em I. Iguais não acumulam.</p><table><tbody>${MODS_ARMAS.map(m => `<tr id="${slug('mod-' + m[0])}"><td><b>${m[0]}</b><div class="dim" style="font-size:11.5px">${m[1]}</div></td><td class="small">${m[2]}</td></tr>`).join('')}</tbody></table></div>`;
-  if (ST.equip === 'Proteções') h += `<div class="card"><h3>Proteções</h3><table><thead><tr><th>Proteção</th><th>Def.</th><th>Cat</th><th>Esp.</th></tr></thead><tbody>${PROTECOES.map((p, i) => `<tr id="${slug('prot-' + p[0])}"><td>${btnInv('p:' + i)}<b>${p[0]}</b><div class="small muted">${esc(p[4])}</div></td><td class="n">${p[1]}</td><td class="n">${p[2]}</td><td class="n">${p[3]}</td></tr>`).join('')}</tbody></table><p class="small muted">Sem proficiência: –2d20 em testes de Força e Agilidade.</p></div>
+  if (ST.equip === 'Proteções') h += `<div class="card"><h3>Proteções</h3><table><thead><tr><th>Proteção</th><th>Def.</th><th>Cat</th><th>Esp.</th></tr></thead><tbody>${PROTECOES.map((p, i) => !catOk(p[2]) ? '' : `<tr id="${slug('prot-' + p[0])}"><td>${btnInv('p:' + i)}<b>${p[0]}</b><div class="small muted">${esc(p[4])}</div></td><td class="n">${p[1]}</td><td class="n">${p[2]}</td><td class="n">${p[3]}</td></tr>`).join('')}</tbody></table><p class="small muted">Sem proficiência: –2d20 em testes de Força e Agilidade.</p></div>
     <div class="card"><h3>Modificações de proteção</h3><p class="small muted">+I de categoria cada.</p><table><tbody>${MODS_PROTECAO.map(m => `<tr><td><b>${m[0]}</b></td><td class="small">${m[1]}</td></tr>`).join('')}</tbody></table></div>`;
-  if (ST.equip === 'Itens gerais') h += ITENS.filter(g => g.grupo !== 'Itens paranormais').map(g => `<div class="card"><h3>${g.grupo}</h3><table><thead><tr><th>Item</th><th>Cat</th><th>Esp.</th></tr></thead><tbody>${g.itens.map((i, ii) => `<tr id="${slug('item-' + i[0])}"><td>${btnInv('i:' + ITENS.indexOf(g) + ':' + ii)}<b>${i[0]}</b><div class="small muted">${esc(i[3])}</div></td><td class="n">${i[1]}</td><td class="n">${i[2]}</td></tr>`).join('')}</tbody></table></div>`).join('') +
+  if (ST.equip === 'Itens gerais') h += ITENS.filter(g => g.grupo !== 'Itens paranormais' && g.itens.some(i => catOk(i[1]))).map(g => `<div class="card"><h3>${g.grupo}</h3><table><thead><tr><th>Item</th><th>Cat</th><th>Esp.</th></tr></thead><tbody>${g.itens.map((i, ii) => !catOk(i[1]) ? '' : `<tr id="${slug('item-' + i[0])}"><td>${btnInv('i:' + ITENS.indexOf(g) + ':' + ii)}<b>${i[0]}</b><div class="small muted">${esc(i[3])}</div></td><td class="n">${i[1]}</td><td class="n">${i[2]}</td></tr>`).join('')}</tbody></table></div>`).join('') +
     `<div class="card"><h3>Modificações de acessórios</h3><p class="small muted">+I de categoria cada. Bônus de itens iguais não acumulam.</p><table><tbody>${MODS_ACESSORIOS.map(m => `<tr><td><b>${m[0]}</b></td><td class="small">${m[1]}</td></tr>`).join('')}</tbody></table></div>`;
-  if (ST.equip === 'Paranormais') { const g = ITENS.find(x => x.grupo === 'Itens paranormais'); h += `<div class="card"><h3>Itens paranormais</h3><table><thead><tr><th>Item</th><th>Cat</th><th>Esp.</th></tr></thead><tbody>${g.itens.map((i, ii) => `<tr id="${slug('item-' + i[0])}"><td>${btnInv('i:' + ITENS.indexOf(g) + ':' + ii)}<b>${i[0]}</b><div class="small muted">${esc(i[3])}</div></td><td class="n">${i[1]}</td><td class="n">${i[2]}</td></tr>`).join('')}</tbody></table></div>
+  if (ST.equip === 'Itens gerais' && !ITENS.some(g => g.grupo !== 'Itens paranormais' && g.itens.some(i => catOk(i[1])))) h = h.replace('<div class="card"><h3>Modificações de acessórios', `<div class="card">${vazio}</div><div class="card"><h3>Modificações de acessórios`);
+  if (ST.equip === 'Paranormais') { const g = ITENS.find(x => x.grupo === 'Itens paranormais'); h += `<div class="card"><h3>Itens paranormais</h3><table><thead><tr><th>Item</th><th>Cat</th><th>Esp.</th></tr></thead><tbody>${g.itens.map((i, ii) => !catOk(i[1]) ? '' : `<tr id="${slug('item-' + i[0])}"><td>${btnInv('i:' + ITENS.indexOf(g) + ':' + ii)}<b>${i[0]}</b><div class="small muted">${esc(i[3])}</div></td><td class="n">${i[1]}</td><td class="n">${i[2]}</td></tr>`).join('')}</tbody></table></div>
     <div class="card"><h3>Componentes ritualísticos</h3>${COMPONENTES.map(([e, t]) => `<p class="small"><b style="color:${COR[e]}">${e}:</b> ${esc(t)}</p>`).join('')}<p class="small dim">Rituais de Medo não usam componentes.</p></div>`; }
   return h;
 };
@@ -2114,8 +2148,24 @@ function mudarIni(el) {
 let atual = store.get('view', 'inicio');
 const doLink = location.hash.slice(1).split('/');
 if (R[doLink[0]]) { atual = doLink[0]; if (doLink[0] === 'classes' && doLink[1]) ST.classe = doLink[1]; if (doLink[0] === 'equip' && doLink[1]) ST.equip = decodeURIComponent(doLink[1]); }
+// Menu lateral (sanduíche): mesmas páginas de VIEWS, em dois grupos.
+const MENU = [
+  ['Minha mesa', [['inicio', '🏠', 'Início'], ['agente', '🧬', 'Meu agente'], ['diario', '📓', 'Diário'], ['equipe', '👥', 'Equipe'], ['combate', '⚔️', 'Combate'], ['favoritos', '⭐', 'Favoritos']]],
+  ['Guia', [['criar', '📋', 'Criar agente'], ['classes', '🛡️', 'Classes'], ['origens', '🧭', 'Origens'], ['pericias', '🎯', 'Perícias'], ['regras', '§', 'Regras'], ['condicoes', '☣️', 'Condições'], ['efeitos', '🎭', 'Efeitos na mesa'], ['equip', '🎒', 'Equipamento'], ['rituais', '✦', 'Rituais'], ['poderes', '🌀', 'Poderes paranormais']]]
+];
 let chipsDe = null;
-function chips() { if (chipsDe === atual) return; chipsDe = atual; $('#chips').innerHTML = VIEWS.map(([v, n]) => `<button class="${v === atual ? 'on' : ''}" data-ir="${v}">${n}</button>`).join(''); const on = $('#chips .on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' }); }
+function chips() {
+  if (chipsDe === atual) return; chipsDe = atual;
+  $('#gaveta-itens').innerHTML = MENU.map(([g, itens]) => `<div class="gaveta-grupo">${g}</div>${itens.map(([v, ic, n]) => `<button class="item${v === atual ? ' on' : ''}" data-ir="${v}"${v === atual ? ' aria-current="page"' : ''}><span class="ic">${ic}</span>${n}</button>`).join('')}`).join('');
+}
+function abrirMenu() {
+  chips(); $('#gaveta-fundo').hidden = false; $('#gaveta').classList.add('aberta'); $('#gaveta').setAttribute('aria-hidden', 'false'); $('#abrir-menu').setAttribute('aria-expanded', 'true');
+  const on = $('#gaveta .item.on') || $('#gaveta .item'); if (on) on.focus({ preventScroll: false });
+}
+function fecharMenu() {
+  if (!$('#gaveta').classList.contains('aberta')) return;
+  $('#gaveta').classList.remove('aberta'); $('#gaveta').setAttribute('aria-hidden', 'true'); $('#gaveta-fundo').hidden = true; $('#abrir-menu').setAttribute('aria-expanded', 'false');
+}
 // Atualiza só o que mudou (sem refazer a página inteira nem repetir a animação de entrada).
 function morph(velho, novo) {
   if (velho.nodeType !== novo.nodeType || velho.nodeName !== novo.nodeName) { velho.replaceWith(novo); return; }
@@ -2150,6 +2200,8 @@ function render(manterScroll) {
   document.documentElement.style.setProperty('--top', $('#hdr').offsetHeight + 'px');
 }
 function ir(v, alvo) {
+  fecharMenu();
+  if (alvo && v === 'equip') ST.catF = 'Todas'; // veio da busca/favoritos: não esconder o item procurado
   atual = v; store.set('view', v); render(false);
   if (alvo) setTimeout(() => { const el = document.getElementById(alvo); if (!el) return; if (el.tagName === 'DETAILS') el.open = true; const d = el.closest('details'); if (d) d.open = true; el.scrollIntoView({ block: 'start' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1700); }, 60);
 }
@@ -2245,6 +2297,7 @@ document.addEventListener('click', e => {
   if (ds.regra) { ST.regra = ds.regra; render(true); return; }
   if (ds.equip) { ST.equip = ds.equip; render(true); return; }
   if (ds.armaf) { ST.armaF = ds.armaf; render(true); return; }
+  if (ds.catf) { ST.catF = ds.catf; render(true); return; }
   if (ds.ritel) { ST.ritEl = ds.ritel; render(true); return; }
   if (ds.ritc !== undefined) { ST.ritC = +ds.ritc; render(true); return; }
   if (ds.abrirDado) { abrirDado(); return; }
@@ -2272,10 +2325,13 @@ document.addEventListener('change', e => {
   if (t.id === 'importar-ag' && t.files[0]) { importarAgente(t.files[0]); t.value = ''; }
 });
 document.addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.sec && !!A.abertos[d.dataset.sec] !== d.open) { A.abertos[d.dataset.sec] = d.open; salvarA(); } }, true);
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { fecharBusca(); $('#painel').classList.add('hidden'); } if (e.key === 'Enter' && e.target.id === 'expr') rolarExpr(e.target.value); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { fecharMenu(); fecharBusca(); $('#painel').classList.add('hidden'); } if (e.key === 'Enter' && e.target.id === 'expr') rolarExpr(e.target.value); });
 function abrirDado() { painelDado(); $('#painel').classList.remove('hidden'); }
 $('#fab').addEventListener('click', () => $('#painel').classList.contains('hidden') ? abrirDado() : $('#painel').classList.add('hidden'));
 $('#abrir-busca').addEventListener('click', abrirBusca);
+$('#abrir-menu').addEventListener('click', () => $('#gaveta').classList.contains('aberta') ? fecharMenu() : abrirMenu());
+$('#fechar-menu').addEventListener('click', fecharMenu);
+$('#gaveta-fundo').addEventListener('click', fecharMenu);
 $('#fechar-busca').addEventListener('click', fecharBusca);
 window.addEventListener('resize', () => document.documentElement.style.setProperty('--top', $('#hdr').offsetHeight + 'px'));
 render(false);
