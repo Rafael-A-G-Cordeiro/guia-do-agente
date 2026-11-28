@@ -282,6 +282,11 @@ details.mini > summary::-webkit-details-marker { display: none; }
 .cb-linha .cb-nome b { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
 .cb-el { font: 600 10px var(--f-mono); font-style: normal; letter-spacing: .06em; text-transform: uppercase; color: var(--c); }
 .cb-aviso-emp { margin: 0 0 10px; padding: 8px 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--warn) 50%, transparent); color: var(--warn); background: color-mix(in srgb, var(--warn) 8%, transparent); }
+.fab-cmb { position: fixed; right: 16px; bottom: calc(90px + env(safe-area-inset-bottom)); z-index: 40; display: flex; align-items: center; gap: 7px; max-width: min(260px, 70vw); padding: 9px 14px 9px 11px; border-radius: 999px; border: 1px solid var(--red-hi); background: rgba(20,10,14,.96); box-shadow: 0 8px 22px rgba(0,0,0,.6), 0 0 16px rgba(193,18,31,.3); font: 600 13px var(--f-sans); animation: sobe .2s ease; }
+.fab-cmb[hidden] { display: none; }
+.fab-cmb i { font-style: normal; font-size: 16px; }
+.fab-cmb small { font: 700 10px var(--f-mono); letter-spacing: .1em; color: var(--warn); }
+.fab-cmb b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .cb-fundo { position: fixed; inset: 0; z-index: 62; background: rgba(0,0,0,.6); border: 0; padding: 0; backdrop-filter: blur(2px); cursor: default; }
 .cb-pop { position: fixed; z-index: 63; left: 0; right: 0; bottom: 0; max-width: 520px; margin: 0 auto; max-height: 88vh; overflow-y: auto; background: var(--panel); border: 1px solid var(--line2); border-bottom: 0; border-radius: 18px 18px 0 0; padding: 14px 16px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -20px 40px rgba(0,0,0,.6); animation: sobe .2s ease; }
 .cb-pop .cb-rot { display: block; margin: 12px 0 5px; font: 600 10.5px var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
@@ -366,6 +371,7 @@ td .addbtn { float: right; margin-left: 8px; }
 <main id="main"></main>
 
 <button class="fab" id="fab" aria-label="Rolar dados">d20</button>
+<button class="fab-cmb" id="fab-cmb" data-ir="combate" hidden></button>
 <div class="painel hidden" id="painel"></div>
 
 <div class="busca hidden" id="busca">
@@ -2239,6 +2245,15 @@ function campoCmb(el) {
   else if (v) c.jogador = v; else delete c.jogador;
   salvarCmb(); render(true);
 }
+// atalho flutuante (em cima do d20) que leva direto pro combate de qualquer página
+function atalhoCmb() {
+  const b = document.getElementById('fab-cmb'); if (!b) return;
+  if (!CMB.lista.length || atual === 'combate') { b.hidden = true; return; }
+  const vez = CMB.comecou && CMB.lista.find(c => c.id === CMB.vez);
+  b.innerHTML = `<i>⚔</i>${CMB.comecou ? `<small>R${CMB.rodada}</small><b>${vez ? (vez.eu ? '⭐ Sua vez' : esc(vez.nome)) : 'Combate'}</b>` : '<b>Combate</b>'}`;
+  b.setAttribute('aria-label', 'Ir pro combate' + (vez ? ', vez de ' + vez.nome : ''));
+  b.hidden = false;
+}
 function fecharPopCmb() { if (CBE.id) { CBE.id = null; render(true); } }
 
 
@@ -2292,6 +2307,7 @@ function render(manterScroll) {
     $('#main').innerHTML = html;
   }
   renderDe = atual;
+  atalhoCmb();
   chips();
   estrelas();
   if (!manterScroll || window.scrollY !== y) window.scrollTo(0, manterScroll ? y : 0);
