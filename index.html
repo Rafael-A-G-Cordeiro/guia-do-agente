@@ -971,7 +971,7 @@ const sinal = n => (n > 0 ? '+' : '') + n;
 
 function slotsPoder(c) { return c.progressao.filter(([, t]) => /poder de/i.test(t)).map(([n]) => n); }
 function attrsFinais() { const r = Object.assign({}, A.base); AUMENTOS.forEach(n => { const k = A.aumentos[n]; if (n <= A.nex && k && r[k] < 5) r[k]++; }); return r; }
-function poderesClasse() { const c = classeA(); const L = slotsPoder(c).filter(n => n <= A.nex).map(n => A.poderes[n]).filter(Boolean); if (A.nex >= 50 && A.versat && !A.versat.startsWith('trilha:')) L.push(A.versat); return L; }
+function poderesClasse() { const c = classeA(); const L = slotsPoder(c).filter(n => n <= A.nex).map(n => A.poderes[n]).filter(Boolean); if (A.nex >= 50 && A.versat && !A.versat.startsWith('trilha:')) L.push(A.versat); expEscolhas().forEach(p => L.push(p)); return L; }
 function transcends() { const c = classeA(); let k = slotsPoder(c).filter(n => n <= A.nex && A.poderes[n] === 'Transcender').length; if (A.nex >= 50 && A.versat === 'Transcender') k++; return k; }
 function paranormais() {
   const c = classeA(), L = [];
@@ -979,6 +979,14 @@ function paranormais() {
   if (A.nex >= 50 && A.versat === 'Transcender' && A.transc.v) L.push(A.transc.v);
   if (A.origem === 'Cultista Arrependido' && A.transc.origem) L.push(A.transc.origem);
   return L;
+}
+// Expansão de Conhecimento: cada vez que é pega, aprende um poder de OUTRA classe (2ª vez = afinidade)
+const nExpansao = () => Math.min(2, paranormais().filter(p => p === 'Expansão de Conhecimento').length);
+const expEscolhas = () => ['exp1', 'exp2'].slice(0, nExpansao()).map(k => A.transc[k]).filter(Boolean);
+const poderOutraClasse = nome => { for (const c of CLASSES) { const p = c.poderes.find(x => x.nome === nome); if (p) return Object.assign({ classe: c.nome }, p); } return null; };
+function opcoesExpansao(v) {
+  const minha = classeA(), meus = new Set(minha.poderes.map(p => p.nome));
+  return '<option value="">— escolher poder de outra classe —</option>' + CLASSES.filter(c => c.id !== minha.id).map(c => `<optgroup label="${esc(c.nome)}">${c.poderes.filter(p => p.nome !== 'Transcender' && !meus.has(p.nome)).map(p => `<option value="${esc(p.nome)}" ${v === p.nome ? 'selected' : ''}>${esc(p.nome)}${p.pre ? ' (' + esc(p.pre) + ')' : ''}</option>`).join('')}</optgroup>`).join('');
 }
 // Afinidade elemental (livro p. 112): escolhida em NEX 50%; poderes desse elemento podem ser pegos 2x para o benefício "Afinidade".
 const elemPar = nome => (PODERES_PARANORMAIS.find(p => p.nome === nome) || {}).el;
@@ -1427,13 +1435,13 @@ function rtRender() {
   <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
     <div><label class="lbl">Circunstância</label><div class="mini-step"><button data-rt="circ" data-d="-1">−</button><b>${sinal(RT.circ)}d20</b><button data-rt="circ" data-d="1">＋</button></div></div>
     <div><label class="lbl">Bônus extra / ajuda</label><div class="mini-step"><button data-rt="extra" data-d="-1">−</button><b>${sinal(RT.extra)}</b><button data-rt="extra" data-d="1">＋</button></div></div></div>
-  ${RT.tipo !== 'ataque' ? `<label class="lbl">DT (opcional)</label><input class="campo" id="rt-dt" type="number" inputmode="numeric" value="${RT.dt || ''}" placeholder="ex.: 15">` : ''}
+  <label class="lbl">${RT.tipo === 'ataque' ? 'Defesa do alvo (opcional)' : 'DT (opcional)'}</label><input class="campo" id="rt-dt" type="number" inputmode="numeric" value="${RT.dt || ''}" placeholder="${RT.tipo === 'ataque' ? 'ex.: 25' : 'ex.: 15'}">
   <button class="btn red full" style="margin-top:12px" data-rt="rolar">🎲 Rolar ${fmtT(C.dados, C.bonus)}${C.dX && C.dX.length ? ' +' + C.dX.join('+') : ''}${peTot ? ` · gasta ${peTot} PE` : ''}</button>
   <p class="small dim" style="margin:6px 0 0;text-align:center">PE: ${peAt} · gastos neste turno ${A.turno.peGasto || 0}/${D.lim}</p>`;
   if (r) {
     h += `<div class="resultado"><div class="dies">${r.rs.map((v, i) => `<span class="die ${i === r.idx ? 'pick' : ''}">${v}</span>`).join('')}${(r.ex || []).map(v => `<span class="die pick" style="border-color:var(--ok)">${v}</span>`).join('')}</div><div class="total ${r.pick === 20 || r.crit ? 'crit' : ''}">${r.tot}</div>
-      <div class="small dim">${r.pick}${r.bonus ? ' ' + sinal(r.bonus) : ''}${r.ex && r.ex.length ? ' + ' + r.ex.join('+') : ''}${r.pick === 20 ? ' · <b style="color:var(--ok)">20 natural!</b>' : ''}${r.crit ? ' · <b style="color:var(--ok)">AMEAÇA DE CRÍTICO</b>' : ''}</div>
-      ${r.dt ? `<div style="margin-top:6px;font-weight:600;color:${r.passou ? 'var(--ok)' : 'var(--red-hi)'}">${r.passou ? '✓ Passou' : '✗ Falhou'} (DT ${r.dt}${r.passou ? '' : ', por ' + (r.dt - r.tot)})</div>` : ''}</div>`;
+      <div class="small dim">${r.pick}${r.bonus ? ' ' + sinal(r.bonus) : ''}${r.ex && r.ex.length ? ' + ' + r.ex.join('+') : ''}${r.pick === 20 ? ' · <b style="color:var(--ok)">20 natural!</b>' : ''}${r.crit ? (r.dt ? ' · <b style="color:var(--ok)">CRÍTICO!</b>' : ' · <b style="color:var(--ok)">AMEAÇA DE CRÍTICO</b> <span class="dim">(só vale se o total acertar a Defesa)</span>') : ''}${r.ameacaFalhou ? ' · <span class="dim">caiu na margem, mas não passou a Defesa: sem crítico</span>' : ''}</div>
+      ${r.dt ? `<div style="margin-top:6px;font-weight:600;color:${r.passou ? 'var(--ok)' : 'var(--red-hi)'}">${RT.tipo === 'ataque' ? (r.passou ? '✓ Acertou' : '✗ Errou') : (r.passou ? '✓ Passou' : '✗ Falhou')} (${RT.tipo === 'ataque' ? 'Defesa' : 'DT'} ${r.dt}${r.passou ? '' : ', por ' + (r.dt - r.tot)})</div>` : ''}</div>`;
     if (RT.falhaSan && r.dt && !r.passou) h += `<button class="btn full" data-rt="perdesan" style="border-color:var(--energia)">🌀 Perder ${RT.falhaSan} SAN (custo do paranormal)${r.dt - r.tot >= 5 ? ' — e 1 SAN permanente' : ''}</button>`;
     if (RT.tipo === 'ataque') h += `<div class="row nowrap" style="margin-top:8px"><button class="btn red" style="flex:1" data-rt="dano" data-c="${r.crit ? 1 : 0}">💥 Rolar dano${r.crit ? ' CRÍTICO' : ''}</button><button class="btn" data-rt="dano" data-c="${r.crit ? 0 : 1}">${r.crit ? 'normal' : 'crítico'}</button></div>`;
   }
@@ -1453,7 +1461,7 @@ function acaoRT(t) {
     on.forEach(o => { if (o.lim) A.usos[o.nome] = o.lim; if (o.efeito) addEfeito(JSON.parse(JSON.stringify(o.efeito))); });
     const R0 = rolarD20(C.dados), ex = []; (C.dX || []).forEach(s => { const [n, f] = s.split('d'); ex.push(...rolarDados(+n, +f)); });
     const tot = R0.pick + C.bonus + ex.reduce((a, b) => a + b, 0);
-    RT.res = Object.assign(R0, { tot, bonus: C.bonus, ex, dt: RT.dt, passou: RT.dt ? (tot >= RT.dt || R0.pick === 20) : null, crit: RT.tipo === 'ataque' && R0.pick >= C.margem });
+    RT.res = Object.assign(R0, { tot, bonus: C.bonus, ex, dt: RT.dt, passou: RT.dt ? (tot >= RT.dt || R0.pick === 20) : null, crit: RT.tipo === 'ataque' && R0.pick >= C.margem && (!RT.dt || tot >= RT.dt || R0.pick === 20), ameacaFalhou: RT.tipo === 'ataque' && R0.pick >= C.margem && RT.dt && tot < RT.dt && R0.pick !== 20 });
     RT.dano = null;
     if (RT.tipo === 'ataque') { if (!A.turno.padrao) A.turno.padrao = true; }
     registrar(`${RT.tipo === 'ataque' ? A.inv[RT.i].nome : RT.nome} ${fmtT(C.dados, C.bonus)}`, tot);
@@ -1648,7 +1656,7 @@ R.agente = () => {
       ${A.versat === 'Transcender' ? `<select class="campo" style="margin-top:6px" data-as="transc.v">${opcoesPar(A.transc.v)}</select>${textoPar(A.transc.v)}` : ''}${versatTrilha() ? `<p class="small muted">${esc(versatTrilha().nm)}: ${esc(versatTrilha().tx)}</p>` : textoPoder(A.versat)}` : ''}
     ${A.nex >= 50 ? `<label class="lbl">Afinidade elemental (NEX 50%)</label><select class="campo" data-as="afinidade"><option value="">— nenhuma —</option>${['Conhecimento', 'Energia', 'Morte', 'Sangue'].map(e => `<option ${A.afinidade === e ? 'selected' : ''}>${e}</option>`).join('')}</select>
       <p class="small dim" style="margin:4px 0 0">Vale depois de transcender de novo. Com ela, você pode pegar um poder paranormal desse elemento uma 2ª vez para ganhar o bônus “Afinidade”.</p>` : ''}
-    ${paranormais().length ? `<label class="lbl">Poderes paranormais</label>${[...new Set(paranormais())].map(p => `<div class="hab"><b>${esc(p)}${paranormais().filter(x => x === p).length > 1 && p !== 'Aprender Ritual' ? ' ×2' : ''}</b>${textoPar(p)}</div>`).join('')}` : ''}`,
+    ${paranormais().length ? `<label class="lbl">Poderes paranormais</label>${[...new Set(paranormais())].map(p => `<div class="hab"><b>${esc(p)}${paranormais().filter(x => x === p).length > 1 && p !== 'Aprender Ritual' ? ' ×2' : ''}</b>${textoPar(p)}</div>`).join('')}` : ''}${nExpansao() ? `<label class="lbl">Expansão de Conhecimento: poder de outra classe</label>${['exp1', 'exp2'].slice(0, nExpansao()).map((k, i) => { const p = poderOutraClasse(A.transc[k]); return `<div class="slot">${i ? '<span class="tag" style="margin-bottom:6px">2º (afinidade)</span>' : ''}<select class="campo" data-as="transc.${k}">${opcoesExpansao(A.transc[k])}</select>${p ? `<p class="small muted" style="margin:6px 0 0"><span class="tag">${esc(p.classe)}</span> ${p.pre ? '<b>Pré-requisito: ' + esc(p.pre) + '.</b> ' : ''}${esc(p.texto)}</p>` : ''}</div>`; }).join('')}<p class="small dim" style="margin:4px 0 0">O poder escolhido conta como poder de classe e entra nos cálculos da ficha. Confira o pré-requisito com o mestre.</p>` : ''}`,
     `<span class="mono small dim">${poderesClasse().length + paranormais().length} poderes</span>`)}
 
   ${sec('rituais', 'Rituais', `
