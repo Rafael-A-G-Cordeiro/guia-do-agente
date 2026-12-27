@@ -203,6 +203,11 @@ details.ag > summary .nome { font-family: var(--f-type); font-weight: 400; font-
 .tbar { flex: 1; height: 26px; border-radius: 8px; background: var(--bg2); border: 1px solid var(--line2); position: relative; overflow: hidden; }
 .tbar i { position: absolute; inset: 0 auto 0 0; opacity: .8; transition: width .25s; }
 .tbar span { position: absolute; inset: 0; display: grid; place-items: center; font: 600 13px var(--f-mono); text-shadow: 0 1px 2px #000; }
+.gr-quadro { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+.gr-cx { border: 1px solid var(--line2); border-top: 3px solid var(--c); border-radius: 10px; padding: 8px 4px; text-align: center; background: var(--bg2); }
+.gr-cx small { display: block; font: 600 10px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.gr-cx b { font: 700 20px var(--f-mono); color: var(--c); }
+.gr-cx i { font-style: normal; font-size: 13px; color: var(--muted); }
 .per-lista { display: flex; flex-direction: column; gap: 4px; }
 .per { display: grid; grid-template-columns: 1fr auto 70px; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .per .pn { display: flex; flex-direction: column; line-height: 1.2; }
@@ -1018,6 +1023,33 @@ function pericasPermitidas() {
   return 2 + cls + treino;
 }
 
+// Quantas perícias em cada grau. Livro: em NEX 35% e 70%, 2/5/3 + Int perícias treinadas sobem um grau.
+// "Treinamento em Perícia" pego em NEX 35%+ vale 2 perícias novas OU 2 subidas de grau.
+function metaPericias() {
+  const c = classeA(), gs = Object.values(A.pericias), qtd = g => gs.filter(x => x === g).length;
+  const porVez = ({ combatente: 2, especialista: 5 }[c.id] || 3) + attrsFinais().INT, vezes = A.nex >= 70 ? 2 : A.nex >= 35 ? 1 : 0;
+  const TP = 'Treinamento em Perícia', noNex = min => 2 * (slotsPoder(c).filter(n => n <= A.nex && n >= min && A.poderes[n] === TP).length + (A.nex >= 50 && min <= 50 && A.versat === TP ? 1 : 0));
+  const t = qtd(1), v = qtd(2), e = qtd(3), feitas = v + 2 * e, base = porVez * vezes;
+  const doPoder = Math.min(noNex(35), Math.max(0, feitas - base)), total = pericasPermitidas() - doPoder, subidas = base + doPoder;
+  const maxE = A.nex >= 70 ? Math.min(total, porVez + noNex(70)) : 0, eOk = Math.min(e, maxE);
+  const metaV = Math.max(0, Math.min(subidas - 2 * eOk, total - eOk));
+  return { t, v, e, treinadas: t + v + e, total, porVez, vezes, subidas, feitas, maxE, metaV, metaT: Math.max(0, total - eOk - metaV), flex: noNex(35) - doPoder };
+}
+function quadroGraus(m) {
+  const pl = (n, um, varios) => n + ' ' + (n === 1 ? um : varios), faltaT = m.total - m.treinadas, faltaS = m.subidas - m.feitas, L = [];
+  if (faltaT > 0) L.push(['warn', 'Falta treinar ' + pl(faltaT, 'perícia', 'perícias') + ' (— → T).']);
+  if (faltaT < 0) L.push(['red-hi', pl(-faltaT, 'perícia treinada', 'perícias treinadas') + ' a mais do que o permitido.']);
+  if (!m.vezes && m.v + m.e) L.push(['red-hi', 'Veterano só a partir de NEX 35%.']);
+  else if (m.e > m.maxE) L.push(['red-hi', m.maxE ? 'Expert demais: o máximo é ' + m.maxE + '.' : 'Expert só a partir de NEX 70%.']);
+  if (m.vezes && faltaS > 0) L.push(['warn', 'Falta subir ' + pl(faltaS, 'grau', 'graus') + (m.maxE ? ' (T → V ou V → E).' : ' (T → V).')]);
+  if (m.vezes && faltaS < 0) L.push(['red-hi', pl(-faltaS, 'subida de grau', 'subidas de grau') + ' a mais do que o permitido.']);
+  if (!L.length) L.push(['ok', '✓ Tudo certo para NEX ' + A.nex + '%.']);
+  const cx = (nome, n, meta, ate) => `<div class="gr-cx" style="--c:var(--${n === meta || (ate && n <= meta) ? 'ok' : n > meta ? 'red-hi' : 'warn'})"><small>${nome}</small><b>${n}<i> / ${ate ? 'até ' : ''}${meta}</i></b></div>`;
+  return `<div class="gr-quadro">${cx('Treinado', m.t, m.metaT)}${cx('Veterano', m.v, m.metaV)}${cx('Expert', m.e, m.maxE, m.maxE > 0)}</div>
+    ${L.map(([cor, txt]) => `<p class="small" style="margin:4px 0;color:var(--${cor})">${txt}</p>`).join('')}
+    <p class="small dim" style="margin:4px 0 10px">${m.total} perícias no total. ${m.vezes ? `Em NEX 35%${m.vezes > 1 ? ' e de novo em 70%' : ''}, ${m.porVez} sobem um grau (${classeA().nome}: ${m.porVez - attrsFinais().INT} + Int ${attrsFinais().INT}).` : `Em NEX 35%, ${m.porVez} delas sobem para Veterano.`}${m.maxE ? ' Cada Expert gasta 2 subidas, então a meta de Veterano muda conforme você marca.' : ''}${m.vezes && m.flex > 0 ? ` O poder Treinamento em Perícia ainda pode trocar até ${m.flex} perícias novas por subidas de grau.` : ''}</p>`;
+}
+
 /* ---------- condições e buffs: o que muda nos números ---------- */
 const COND_MEC = {
   Abalado: [['pericias', '-1d20']], Apavorado: [['pericias', '-2d20']],
@@ -1519,7 +1551,7 @@ function painelFichaPericia(p) {
 R.agente = () => {
   const c = classeA(), o = origemA(), D = derivados(), at = D.at, M = D.M, conds = condsEfetivas();
   const pts = Object.values(A.base).reduce((s, v) => s + Math.max(0, v - 1), 0), zeros = Object.values(A.base).filter(v => v === 0).length, ptsMax = 4 + (zeros ? 1 : 0);
-  const treinadas = Object.values(A.pericias).filter(g => g > 0).length, permitidas = pericasPermitidas();
+  const mp = metaPericias(), treinadas = mp.treinadas, permitidas = mp.total;
   const lr = limiteRituais();
   const sec = (id, titulo, corpo, extra = '') => `<details class="acc ag" ${A.abertos[id] ? 'open' : ''} data-sec="${id}" id="sec-${id}"><summary><span class="nome">${titulo}</span>${extra}</summary><div class="corpo">${corpo}</div></details>`;
   const ROT = { pv: ['Dano', 'Curar'], pe: ['Gastar', 'Recuperar'], san: ['Perder', 'Recuperar'] };
@@ -1636,8 +1668,7 @@ R.agente = () => {
     `<span class="mono small dim">${ATTRS.map(k => k[0] + at[k]).join(' ')}</span>`)}
 
   ${sec('pericias', 'Perícias', `
-    <p class="small mono" style="margin-top:0;color:${treinadas > permitidas ? 'var(--red-hi)' : 'var(--muted)'}">Treinadas: ${treinadas} / ${permitidas} <span class="dim">(origem 2 + classe e Intelecto ${permitidas - 2}${poderesClasse().includes('Treinamento em Perícia') ? ' + poderes' : ''})</span></p>
-    ${A.nex >= 35 ? `<p class="small" style="color:var(--warn)">Grau de treinamento: em NEX 35%${A.nex >= 70 ? ' e 70%' : ''}, suba ${c.grauN} perícias treinadas um grau.</p>` : ''}
+    ${quadroGraus(mp)}
     ${o ? `<button class="btn" data-a="marcarorigem" style="margin-bottom:10px">✓ Marcar perícias da origem${c.id === 'ocultista' ? ' e da classe' : ''}</button>` : ''}
     <p class="small dim" style="margin:0 0 6px">O valor já soma treino, poderes, trilha, itens, condições e buffs. Toque em 🎲 para rolar com as opções que gastam PE.</p>
     <div class="per-lista">${PERICIAS.map(p => { const g = A.pericias[p.nome] || 0, r = calcPericia(p, D); return `<div class="per"><div class="pn"><b>${esc(p.nome)}${A.perito.includes(p.nome) ? ' <span class="tag" style="padding:2px 4px">perito</span>' : ''}</b><span class="dim mono">${p.attr}${p.treinada ? ' · só treinado' : ''}${r.fontes.filter(f => !/^(Treinado|Veterano|Expert)/.test(f)).length ? ' · ' + esc(r.fontes.filter(f => !/^(Treinado|Veterano|Expert)/.test(f)).join(', ')) : ''}</span>${r.notas.length ? `<span style="color:var(--warn)">${esc(r.notas.join(' · '))}</span>` : ''}</div><div class="pg">${GRAUS.map((x, i) => `<button class="${g === i ? 'on' : ''}" data-a="grau" data-p="${esc(p.nome)}" data-g="${i}" title="${GRAU_NOME[i]}">${x}</button>`).join('')}</div><button class="pt mono" data-rt-abrir="${esc(p.nome)}">${fmtT(r.dados, r.bonus)} 🎲</button></div>`; }).join('')}</div>`,
