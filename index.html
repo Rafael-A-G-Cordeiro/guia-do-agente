@@ -203,6 +203,31 @@ details.ag > summary .nome { font-family: var(--f-type); font-weight: 400; font-
 .tbar { flex: 1; height: 26px; border-radius: 8px; background: var(--bg2); border: 1px solid var(--line2); position: relative; overflow: hidden; }
 .tbar i { position: absolute; inset: 0 auto 0 0; opacity: .8; transition: width .25s; }
 .tbar span { position: absolute; inset: 0; display: grid; place-items: center; font: 600 13px var(--f-mono); text-shadow: 0 1px 2px #000; }
+/* seletor customizado */
+.cx-btn { text-align: left; min-width: 0; line-height: 1.35; padding-right: 34px; overflow-wrap: anywhere; cursor: pointer; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+.cx-btn.mini { padding-right: 30px; }
+.cx-btn.vazio { color: var(--muted); }
+.cx-btn:disabled { opacity: .5; cursor: default; }
+.cx-aberto { overflow: hidden; }
+.cx-fundo { position: fixed; inset: 0; z-index: 67; border: 0; background: rgba(0,0,0,.65); cursor: default; }
+.cx-folha { position: fixed; z-index: 68; left: 0; right: 0; bottom: 0; max-width: 600px; margin: 0 auto; max-height: 86vh; max-height: 86dvh; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line2); border-bottom: 0; border-radius: 18px 18px 0 0; box-shadow: 0 -20px 40px rgba(0,0,0,.6); animation: sobe .2s ease; outline: none; }
+.cx-topo { display: flex; align-items: center; gap: 8px; padding: 12px 10px 8px 16px; }
+.cx-topo b { flex: 1; min-width: 0; font: 400 20px/1.25 var(--f-type); }
+.cx-q { width: auto; margin: 0 14px 10px; }
+.cx-lista { overflow-y: auto; overscroll-behavior: contain; padding: 2px 14px calc(18px + env(safe-area-inset-bottom)); }
+.cx-grupo { font: 600 11px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--red-hi); margin: 12px 2px 7px; }
+.cx-op { display: block; width: 100%; text-align: left; padding: 12px 13px; margin-bottom: 7px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg2); }
+.cx-op > b { display: block; font-size: 16px; font-weight: 600; line-height: 1.3; color: var(--el, var(--text)); }
+.cx-op.on { border-color: var(--red-hi); background: rgba(193,18,31,.14); }
+.cx-op:focus-visible { outline: 2px solid var(--red-hi); outline-offset: 1px; }
+.cx-op:disabled { opacity: .5; cursor: default; }
+.cx-op.cx-limpar { color: var(--muted); background: transparent; }
+.cx-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.cx-tag { font: 600 11px/1.35 var(--f-mono); padding: 3px 7px; border-radius: 5px; border: 1px solid var(--c, var(--line2)); color: var(--c, var(--muted)); }
+.cx-txt, .cx-det, .cx-niv { display: block; margin-top: 6px; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.cx-det { font-size: 12.5px; }
+.cx-niv i { font-style: normal; font-weight: 600; color: var(--text); }
+@media (min-width: 700px) { .cx-folha { bottom: auto; top: 7vh; border-radius: 16px; border-bottom: 1px solid var(--line2); } }
 .gr-quadro { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
 .gr-cx { border: 1px solid var(--line2); border-top: 3px solid var(--c); border-radius: 10px; padding: 8px 4px; text-align: center; background: var(--bg2); }
 .gr-cx small { display: block; font: 600 10px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
@@ -1390,7 +1415,7 @@ function acoesFicha() {
   if (o) push(o.poder, o.texto, 'Origem');
   trilhaNiveis().filter(x => x.ok).forEach(x => push(x.nm, x.tx, A.trilha));
   const vt = versatTrilha(); if (vt) push(vt.nm, vt.tx, vt.trilha);
-  poderesClasse().filter(p => !REPETIVEIS.includes(p)).forEach(nm => { const p = c.poderes.find(x => x.nome === nm); if (p) push(p.nome, p.texto, 'Poder'); });
+  poderesClasse().filter(p => !REPETIVEIS.includes(p)).forEach(nm => { const p = c.poderes.find(x => x.nome === nm) || poderOutraClasse(nm); if (p) push(p.nome, p.texto, 'Poder' + (p.classe ? ' · ' + p.classe : '')); });
   paranormais().forEach(nm => { const p = PODERES_PARANORMAIS.find(x => x.nome === nm); if (p) push(p.nome, p.texto, 'Paranormal · ' + p.el); });
   return L;
 }
@@ -2302,6 +2327,192 @@ function atalhoCmb() {
 }
 function fecharPopCmb() { if (CBE.id) { CBE.id = null; render(true); } }
 
+/* ---------- SELETOR CUSTOMIZADO ----------
+   O <select> continua no HTML, escondido, como dono do valor. No lugar dele aparece um botão que abre uma
+   folha com cada opção explicada. Vale para todo select.campo; o texto de cada opção vem de infoOpcao(). */
+const CX = { sel: null, foco: null };
+const CUSTO_CIRCULO = { 1: 1, 2: 3, 3: 6, 4: 10 };
+
+function trocarSelects(raiz) {
+  raiz.querySelectorAll('select.campo').forEach(s => {
+    s.classList.add('hidden');
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'campo cx-btn' + (s.classList.contains('mini') ? ' mini' : '');
+    b.dataset.cx = s.dataset.as || s.id;
+    if (s.getAttribute('style')) b.setAttribute('style', s.getAttribute('style'));
+    b.setAttribute('aria-haspopup', 'dialog');
+    if (s.disabled) b.disabled = true;
+    rotularSeletor(b, s);
+    s.after(b);
+  });
+}
+function rotularSeletor(b, s) {
+  const o = s.options[s.selectedIndex] || s.options[0]; if (!o) return;
+  const nome = o.value === '' ? o.textContent : infoOpcao(s, o).nome;
+  b.textContent = nome; b.classList.toggle('vazio', o.value === '');
+  b.setAttribute('aria-label', tituloSeletor(s) + ': ' + nome);
+}
+
+function tituloSeletor(s) {
+  const k = s.dataset.as || s.id, [a, b] = k.split('.');
+  if (a === 'poderes') return `Poder de ${classeA().nome.toLowerCase()} (NEX ${b}%)`;
+  if (a === 'transc') return /^exp/.test(b) ? 'Poder de outra classe' : 'Poder paranormal';
+  if (a === 'aumentos') return `Aumento de atributo (NEX ${b}%)`;
+  if (a === 'perito') return `Perito: ${+b + 1}ª perícia`;
+  if (a === 'inv') return `Perícia do item: ${(A.inv[+b] || {}).nome || ''}`;
+  if (a === 'addmod') return `Modificação: ${(A.inv[+b] || {}).nome || ''}`;
+  return { origem: 'Origem', nex: 'NEX', patente: 'Patente', trilha: `Trilha de ${classeA().nome.toLowerCase()}`, versat: 'Versatilidade', afinidade: 'Afinidade elemental',
+    addcond: 'Adicionar condição', addritual: 'Aprender ritual', 'dmg-tipo': 'Tipo do dano', 'desc-q': 'Qualidade do descanso', 'pb-per': 'Perícia do bônus', 'ef-r': 'Duração do efeito', 'ci-cat': 'Categoria do item' }[k]
+    || (k.startsWith('ef-alvo') ? 'O que o efeito muda' : 'Escolher');
+}
+
+/* pré-requisitos: true cumpre, false não cumpre, null não dá para saber pela ficha */
+function cumprePre(pre, nex) {
+  const at = attrsFinais(), res = pre.split(/,\s*/).map(p => {
+    let m;
+    if ((m = p.match(/^(Agi|For|Int|Pre|Vig) (\d)$/i))) return at[m[1].toUpperCase()] >= +m[2];
+    if ((m = p.match(/^NEX (\d+)%$/i))) return nex >= +m[1];
+    if ((m = p.match(/^treinado em (.+)$/i))) { const ou = / ou /.test(m[1]), L = m[1].split(/ ou | e /).map(n => !!A.pericias[n]); return ou ? L.some(Boolean) : L.every(Boolean); }
+    if ((m = p.match(/^(Conhecimento|Energia|Morte|Sangue) (\d)$/))) { const tem = paranormais(); return tem.filter(x => elemPar(x) === m[1]).length >= +m[2] ? true : tem.includes('Aprender Ritual') ? null : false; }
+    const nome = p.replace(/ \(.*\)$/, '');
+    return poderesClasse().includes(nome);
+  });
+  return res.includes(false) ? false : res.includes(null) ? null : true;
+}
+function tagPre(pre, nex) {
+  if (!pre) return [];
+  const ok = cumprePre(pre, nex);
+  return [[(ok ? '✓ ' : ok === false ? '✗ ' : '') + 'Precisa: ' + pre, ok ? 'var(--ok)' : ok === false ? 'var(--red-hi)' : 'var(--warn)']];
+}
+
+const INFO_ALVO = {
+  ataque: 'Soma no teste para acertar com armas. Ex.: +2 ou +1d20.', dano: 'Soma no dano das armas. Ex.: +2 ou 1d6.', def: 'Fica mais difícil acertar você. Ex.: +5.',
+  pericias: 'Vale para todos os testes de perícia, ataque incluído. Ex.: +2 ou –1d20.', res: 'Fortitude, Reflexos e Vontade. Ex.: +2 ou +1d20.',
+  margem: 'Critica com números menores no dado: +2 faz 20 virar 18.', mult: 'Mais dados no crítico: +1 faz x2 virar x3.', rd: 'Reduz todo dano que você sofre. Ex.: +5.',
+  desl: 'Metros a mais (ou a menos) por ação de movimento. Ex.: +3.', lim: 'Quanto PE você pode gastar por turno. Ex.: +1.'
+};
+const INFO_RD = {
+  '': 'Dano sem tipo especial. Só a RD geral desconta.', 'Balístico': 'Tiros de armas de fogo.', 'Corte': 'Espadas, machados, facas e garras.', 'Impacto': 'Bastões, socos, quedas e explosões.',
+  'Perfuração': 'Flechas, estocadas e mordidas.', 'Fogo': 'Chamas e calor.', 'Paranormal': 'Rituais, criaturas e itens amaldiçoados.'
+};
+
+/* nome, textos e etiquetas de uma opção. `bloq` = motivo de não poder escolher. */
+function infoOpcao(s, o) {
+  const k = s.dataset.as || s.id, [a, b] = k.split('.'), v = o.value, atual = s.value === v, R0 = { nome: o.textContent.trim(), txt: '', tags: [], bloq: o.disabled ? 'Indisponível' : '' };
+  const mais = x => Object.assign(R0, x), jaTem = nome => !atual && !REPETIVEIS.includes(nome) && poderesClasse().includes(nome) ? 'Você já tem' : '';
+  if (v === '' && k !== 'dmg-tipo') return R0;
+  if (a === 'poderes' || k === 'versat') {
+    if (v.startsWith('trilha:')) { const t = classeA().trilhas.find(x => x.nome === v.slice(7)); return t ? mais({ nome: t.nome, txt: `${t.niveis[0][1]}: ${t.niveis[0][2]}`, tags: [['1º poder da trilha']] }) : R0; }
+    const p = classeA().poderes.find(x => x.nome === v); return p ? mais({ nome: p.nome, txt: p.texto, tags: tagPre(p.pre, a === 'poderes' ? +b : A.nex), bloq: jaTem(p.nome) }) : R0;
+  }
+  if (a === 'transc' && /^exp/.test(b)) { const p = poderOutraClasse(v); return p ? mais({ nome: p.nome, txt: p.texto, tags: tagPre(p.pre, A.nex), bloq: jaTem(p.nome) }) : R0; }
+  if (a === 'transc') {
+    const p = PODERES_PARANORMAIS.find(x => x.nome === v); if (!p) return R0;
+    return mais({ nome: p.nome, txt: p.texto, cor: COR[p.el], tags: [[p.el, COR[p.el]], ...(/2ª vez/.test(o.textContent) ? [['2ª vez: Afinidade', 'var(--ok)']] : tagPre(p.pre, A.nex))], bloq: o.disabled ? 'Você já tem' : '' });
+  }
+  if (k === 'origem') { const x = ORIGENS.find(y => y.nome === v); return x ? mais({ txt: `${x.poder}: ${x.texto}`, tags: [['Perícias: ' + x.pericias]] }) : R0; }
+  if (k === 'trilha') { const t = classeA().trilhas.find(x => x.nome === v); return t ? mais({ txt: t.desc, lista: t.niveis.map(([n, nm, tx]) => [n + '% ' + nm, tx]) }) : R0; }
+  if (k === 'nex') {
+    const n = +v, g = classeA().progressao.find(x => x[0] === n), t = classeA().trilhas.find(x => x.nome === A.trilha), hab = t && t.niveis.find(x => x[0] === n);
+    return mais({ txt: (g ? 'Ganha: ' + g[1] + '.' : '') + (hab ? ` ${t.nome}: ${hab[1]}.` : ''), tags: [['Limite ' + nIdx(n) + ' PE por turno']] });
+  }
+  if (k === 'patente') { const p = PATENTES.find(x => x.nome === v); return p ? mais({ txt: 'Itens por missão: ' + p.itens.map((q, i) => q ? `${q} de categoria ${CATN[i + 1]}` : '').filter(Boolean).join(', ') + '.', tags: [[p.pp + ' PP'], ['Crédito ' + p.credito.toLowerCase()]] }) : R0; }
+  if (k === 'addcond') { const x = CONDICOES.find(y => y.nome === v); return x ? mais({ txt: x.efeito, tags: x.tipo ? [[x.tipo]] : [], bloq: A.cond.includes(v) ? 'Já está em você' : '' }) : R0; }
+  if (k === 'addritual') {
+    const r = RITUAIS.find(x => x.nome === v); if (!r) return R0;
+    const el = r.elementos.map(cap);
+    return mais({ nome: r.nome, txt: r.resumo, cor: COR[el[0]], tags: [...el.map(e => [e, COR[e]]), [CUSTO_CIRCULO[r.circulo] + ' PE']],
+      det: [['Execução', r.execucao], ['Alcance', r.alcance], ['Alvo', r.alvo || r.area || r.efeito], ['Duração', r.duracao], ['Resistência', r.resistencia]].filter(x => x[1]).map(x => `${x[0]}: ${x[1]}`).join(' · ') + ` · livro p. ${r.pagina}` });
+  }
+  if (a === 'addmod') {
+    const it = A.inv[+b] || {}, L = it.tipo === 'arma' ? MODS_ARMAS.map(m => [m[0], m[2]]) : it.tipo === 'prot' ? MODS_PROTECAO : MODS_ACESSORIOS, m = L.find(x => x[0] === v);
+    return m ? mais({ txt: m[1], tags: [['+1 categoria']] }) : R0;
+  }
+  if (a === 'aumentos') {
+    const x = ATRIBUTOS.find(y => y.sigla === v); if (!x) return R0;
+    const sem = A.base[v] + AUMENTOS.filter(n => n <= A.nex && n !== +b && A.aumentos[n] === v).length;
+    return mais({ nome: `${x.nome} (${v})`, txt: x.texto, tags: [[`${sem} → ${Math.min(5, sem + 1)}`, 'var(--ok)']], bloq: sem >= 5 && !atual ? 'Já está no máximo (5)' : '' });
+  }
+  if (a === 'perito' || a === 'inv' || k === 'pb-per' || (/^ef-alvo/.test(k) && v.startsWith('per:'))) {
+    const p = PERICIAS.find(x => x.nome === v.replace(/^per:/, '')); if (!p) return R0;
+    const g = A.pericias[p.nome] || 0;
+    return mais({ txt: 'Serve para: ' + p.usos.map(u => u[0].replace(/ \(.*\)$/, '').toLowerCase()).join(', ') + '.', tags: [[p.attr], [GRAU_NOME[g], g ? 'var(--ok)' : ''], ['Hoje: ' + testeTxt(p.nome)]],
+      bloq: a === 'perito' && !atual && A.perito.includes(p.nome) ? 'Já escolhida' : '' });
+  }
+  if (k === 'afinidade') { const e = ELEMENTOS_GUIA.find(x => x.nome === v); return e ? mais({ txt: e.texto, cor: e.cor, tags: [['+2d20 contra ' + e.nome, 'var(--ok)'], ['–2d20 contra ' + e.fraco, 'var(--red-hi)']] }) : R0; }
+  if (k === 'dmg-tipo') { const rd = derivados().rd, n = (rd.Todos || 0) + (v ? rd[v] || 0 : 0); return mais({ nome: v || 'Comum', txt: INFO_RD[v], tags: [['Sua RD: ' + n, n ? 'var(--ok)' : '']] }); }
+  if (k === 'desc-q') {
+    const n = Math.max(1, Math.floor(derivados().lim * +v));
+    return mais({ txt: { '0.5': 'Dormir no carro, em barraca ou no chão.', 1: 'Cama comum: casa ou hotel simples.', 2: 'Lugar bom, como um hotel de qualidade.', 3: 'O melhor que o dinheiro paga.' }[v], tags: [[`Dormir: +${n} PV e +${n} PE`, 'var(--ok)'], [`Relaxar: +${n} SAN`, 'var(--ok)']] });
+  }
+  if (k === 'ef-r') return mais({ nome: v === '0' ? 'A cena toda' : v + (v === '1' ? ' rodada' : ' rodadas'), txt: v === '0' ? 'Fica até você tirar.' : 'Conta sozinho: diminui 1 a cada novo turno seu.' });
+  if (k === 'ci-cat') { const i = CATN.indexOf(v), p = PATENTES.find(x => x.nome === A.patente) || PATENTES[0]; return mais({ nome: 'Categoria ' + v, txt: i ? `Sua patente (${p.nome}) libera ${p.itens[i - 1] || 'nenhum'} desta categoria por missão.` : 'Item comum: não conta no limite da patente.' }); }
+  if (/^ef-alvo/.test(k)) return mais({ txt: INFO_ALVO[v] || '' });
+  return R0;
+}
+
+function abrirSeletor(b) {
+  const s = b.previousElementSibling; if (!s || s.nodeName !== 'SELECT') return;
+  fecharSeletor(); CX.sel = s; CX.foco = b.dataset.cx;
+  const linhas = []; let grupo = null, n = 0;
+  [...s.options].forEach((o, i) => {
+    const vazia = o.value === '' && s.id !== 'dmg-tipo';
+    if (vazia) { if (s.value !== '') linhas.push(`<button class="cx-op cx-limpar" data-cxi="${i}">✕ Limpar escolha</button>`); return; }
+    const g = o.parentElement.nodeName === 'OPTGROUP' ? o.parentElement.label : '';
+    if (g !== grupo) { grupo = g; if (g) linhas.push(`<div class="cx-grupo">${esc(g)}</div>`); }
+    const f = infoOpcao(s, o), on = i === s.selectedIndex; n++;
+    const tags = f.tags.map(([t, c]) => `<span class="cx-tag"${c ? ` style="--c:${c}"` : ''}>${esc(t)}</span>`).join('') + (f.bloq ? `<span class="cx-tag" style="--c:var(--red-hi)">${esc(f.bloq)}</span>` : '');
+    const busca = norm([f.nome, f.txt, f.det || '', ...f.tags.map(t => t[0]), ...(f.lista || []).map(l => l.join(' '))].join(' '));
+    linhas.push(`<button class="cx-op${on ? ' on' : ''}" data-cxi="${i}" data-b="${esc(busca)}"${f.cor ? ` style="--el:${f.cor}"` : ''}${f.bloq ? ' disabled' : ''}${on ? ' aria-current="true"' : ''}>
+      <b>${on ? '✓ ' : ''}${esc(f.nome)}</b>${tags ? `<span class="cx-tags">${tags}</span>` : ''}${f.txt ? `<span class="cx-txt">${esc(f.txt)}</span>` : ''}${f.det ? `<span class="cx-det">${esc(f.det)}</span>` : ''}${(f.lista || []).map(l => `<span class="cx-niv"><i>${esc(l[0])}</i> ${esc(l[1])}</span>`).join('')}</button>`);
+  });
+  const d = document.createElement('div'); d.id = 'cx';
+  d.innerHTML = `<button class="cx-fundo" data-cxx="1" tabindex="-1" aria-label="Fechar"></button><div class="cx-folha" role="dialog" aria-modal="true" aria-label="${esc(tituloSeletor(s))}" tabindex="-1">
+    <div class="cx-topo"><b>${esc(tituloSeletor(s))}</b><button class="gaveta-x" data-cxx="1" aria-label="Fechar">✕</button></div>
+    ${n > 8 ? '<input class="campo cx-q" id="cx-q" type="search" placeholder="Filtrar por nome ou efeito…" aria-label="Filtrar" autocomplete="off">' : ''}
+    <div class="cx-lista">${linhas.join('')}<p class="small dim cx-nada hidden">Nada com esse texto.</p></div></div>`;
+  document.body.appendChild(d); document.documentElement.classList.add('cx-aberto');
+  const on = d.querySelector('.cx-op.on'), lista = d.querySelector('.cx-lista');
+  if (on) lista.scrollTop = on.offsetTop - lista.offsetTop - 60;
+  (on || d.querySelector('.cx-folha')).focus({ preventScroll: true });
+}
+function fecharSeletor() {
+  const d = document.getElementById('cx'); if (!d) return;
+  d.remove(); document.documentElement.classList.remove('cx-aberto');
+  const b = [...document.querySelectorAll('.cx-btn')].find(x => x.dataset.cx === CX.foco); if (b) b.focus({ preventScroll: true });
+  CX.sel = null;
+}
+function escolherSeletor(i) {
+  const s = CX.sel; if (!s) return;
+  const mudou = s.selectedIndex !== i; s.selectedIndex = i;
+  if (mudou) s.dispatchEvent(new Event('change', { bubbles: true }));
+  const b = s.nextElementSibling; if (s.isConnected && b && b.dataset.cx) rotularSeletor(b, s);
+  fecharSeletor();
+}
+function filtrarSeletor(q) {
+  const t = norm(q).split(/\s+/).filter(Boolean), lista = document.querySelector('#cx .cx-lista'); let achou = 0, grupo = null, noGrupo = 0;
+  const fecha = () => { if (grupo) grupo.classList.toggle('hidden', !noGrupo); };
+  [...lista.children].forEach(x => {
+    if (x.classList.contains('cx-grupo')) { fecha(); grupo = x; noGrupo = 0; return; }
+    if (x.dataset.b === undefined) return;
+    const ok = t.every(p => x.dataset.b.includes(p)); x.classList.toggle('hidden', !ok); if (ok) { achou++; noGrupo++; }
+  });
+  fecha(); lista.scrollTop = 0; lista.querySelector('.cx-nada').classList.toggle('hidden', !!achou);
+}
+document.addEventListener('keydown', e => {
+  const d = document.getElementById('cx'); if (!d) return;
+  if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); fecharSeletor(); return; }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault(); const L = [...d.querySelectorAll('.cx-op:not(.hidden):not(:disabled)')], i = L.indexOf(document.activeElement);
+    const x = L[e.key === 'ArrowDown' ? Math.min(L.length - 1, i + 1) : Math.max(0, i - 1)]; if (x) x.focus();
+  }
+  if (e.key === 'Tab') {
+    const L = [...d.querySelectorAll('.cx-folha button:not(.hidden):not(:disabled), .cx-folha input')], a = document.activeElement;
+    if (e.shiftKey ? a === L[0] || !L.includes(a) : a === L[L.length - 1]) { e.preventDefault(); L[e.shiftKey ? L.length - 1 : 0].focus(); }
+  }
+}, true);
+document.addEventListener('input', e => { if (e.target.id === 'cx-q') filtrarSeletor(e.target.value); });
+
 
 /* ---------- navegação ---------- */
 let atual = store.get('view', 'inicio');
@@ -2347,10 +2558,10 @@ function render(manterScroll) {
   const y = window.scrollY, html = `<div class="pagina">${(R[atual] || R.inicio)()}</div>`, pag = $('#main > .pagina');
   if (manterScroll && renderDe === atual && pag) {
     const t = document.createElement('template'); t.innerHTML = html;
-    const nova = t.content.firstElementChild; nova.style.animation = 'none';
+    const nova = t.content.firstElementChild; nova.style.animation = 'none'; trocarSelects(nova);
     morph(pag, nova);
   } else {
-    $('#main').innerHTML = html;
+    $('#main').innerHTML = html; trocarSelects($('#main'));
   }
   renderDe = atual;
   atalhoCmb();
@@ -2443,6 +2654,9 @@ document.addEventListener('click', e => {
   const ds = t.dataset;
   if (ds.fav) { e.preventDefault(); e.stopPropagation(); alternarFav(ds.fav, t); return; }
   if (ds.favir) { const it = IDX.find(x => x.alvo === ds.favir); if (it) { if (it.pre) it.pre(); ir(it.view, it.alvo); } return; }
+  if (ds.cx !== undefined) { abrirSeletor(t); return; }
+  if (ds.cxi !== undefined) { escolherSeletor(+ds.cxi); return; }
+  if (ds.cxx) { fecharSeletor(); return; }
   if (ds.eq) { acaoEquipe(t); return; }
   if (ds.cb) { acaoCombate(t); return; }
   if (ds.dtipo || ds.dfiltro || ds.dsess || ds.dadd || ds.dimp || ds.ddel || ds.dcopiar || ds.dlimpar) { acaoDiario(ds); return; }
