@@ -364,6 +364,12 @@ button.atk { width: 100%; text-align: left; display: block; }
 .cat-it:last-child { border-bottom: none; }
 .addbtn { flex: none; width: 32px; height: 32px; border-radius: 8px; border: 1px solid rgba(95,179,122,.5); background: rgba(95,179,122,.14); color: #9fe0b4; font: 700 17px/1 var(--f-mono); }
 td .addbtn { float: right; margin-left: 8px; }
+.inv-corpo { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.inv-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 5px; }
+.inv button.tag { background: transparent; }
+.inv-ord { display: flex; flex-direction: column; gap: 3px; flex: none; }
+.inv-ord button { width: 38px; height: 28px; border: 1px solid var(--line2); border-radius: 6px; background: var(--panel2); color: var(--text); font-size: 12px; line-height: 1; }
+.inv-ord button:disabled { opacity: .25; }
 .inv-flags { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 5px; color: var(--muted); }
 .inv-flags label { display: flex; gap: 5px; align-items: center; }
 .na-ficha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 10px; margin-bottom: 8px; border-radius: 9px; background: var(--bg2); border: 1px solid var(--line2); }
@@ -1732,7 +1738,8 @@ R.agente = () => {
     <input class="campo" id="inv-q" data-live="invQ" value="${esc(ST.invQ || '')}" placeholder="🔎 Buscar item para adicionar (ex.: pistola, kit, colete)…" autocomplete="off">
     ${ST.invQ ? `<div class="cat-res">${CATALOGO.filter(x => norm(x.nome + ' ' + x.g + ' ' + x.info).includes(norm(ST.invQ))).slice(0, 12).map(x => `<div class="row nowrap cat-it"><div style="flex:1;min-width:0"><b>${esc(x.nome)}</b> <span class="dim small">${esc(x.g)} · cat ${esc(x.cat)} · ${esc(x.esp)} esp</span><div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.info)}</div></div>${btnInv(x.k)}</div>`).join('') || '<p class="small dim">Nada encontrado. Use o item personalizado abaixo.</p>'}</div>` : ''}
     <details class="mini"><summary class="small dim">✎ Item personalizado</summary><div class="row nowrap" style="margin-top:6px"><input class="campo" id="ci-nome" placeholder="Nome" style="flex:1"><input class="campo mini" id="ci-esp" type="number" value="1" style="width:60px" title="Espaços"><select class="campo mini" id="ci-cat" style="width:70px">${CATN.map(x => `<option>${x}</option>`).join('')}</select></div><input class="campo" id="ci-nota" placeholder="Nota / efeito (opcional)" style="margin-top:6px"><button class="btn full" data-a="addcustom" style="margin-top:6px">＋ Adicionar</button></details>
-    <div style="margin-top:10px">${A.inv.map((it, i) => {
+    ${A.inv.some((it, i) => i && itemEquipado(it) && !itemEquipado(A.inv[i - 1])) ? '<button class="tag" data-a="equiptopo" style="margin-top:10px">⇈ Equipados no topo</button>' : ''}
+    <div id="inv-itens" style="margin-top:10px">${A.inv.map((it, i) => {
       let extra = '';
       const temFav = (it.tipo === 'arma' && temTrilha('Aniquilador')) || (it.tipo !== 'arma' && (A.origem === 'Engenheiro' || poderesClasse().includes('Mochila de Utilidades')));
       if (it.tipo === 'arma' && ARMAS[it.ref]) { const x = ataqueInfo(it); extra = `<button class="atk mono" data-rt-atk="${i}">⚔ ${x.perNome}: <b>${fmtT(x.dados, x.bonus)}</b> · dano <b>${esc(danoTxt(x))}</b> · crít ${x.margem < 20 ? x.margem + '/' : ''}x${x.mult}${x.alc !== '—' ? ' · ' + esc(x.alc) : ''}${x.notas.length ? ` <span style="color:var(--red-hi)">· ${x.notas.join(', ')}</span>` : ''} <span class="dim">· rolar ›</span></button>`; }
@@ -1741,7 +1748,7 @@ R.agente = () => {
       if (it.tipo === 'prot') toggles.push(`<label><input type="checkbox" data-a="usando" data-i="${i}" ${it.usando !== false ? 'checked' : ''}> vestindo (${esc(it.def)} Def)</label>`);
       if (temFav) toggles.push(`<label><input type="checkbox" data-a="flag" data-f="fav" data-i="${i}" ${it.fav ? 'checked' : ''}> ${it.tipo === 'arma' ? 'arma favorita' : 'item favorito'}</label>`);
       const md = modsDisponiveis(it).filter(m => !(it.mods || []).includes(m));
-      return `<div class="inv"><div class="row nowrap"><b style="flex:1;min-width:0">${esc(it.nome)}${it.per ? ` <span class="dim small">(${esc(it.per)})</span>` : ''}</b>${it.tipo === 'item' && !usaPericia(it) ? `<div class="mini-step"><button data-a="qtd" data-i="${i}" data-d="-1">−</button><b>${it.qtd || 1}</b><button data-a="qtd" data-i="${i}" data-d="1">＋</button></div>` : ''}<span class="tag mono" title="categoria efetiva">cat ${catEfetiva(it)}</span><span class="tag mono">${espItem(it)} esp</span><button class="tag red" data-a="rmitem" data-i="${i}" title="Remover">✕</button></div>
+      return `<div class="inv"><div class="row nowrap">${A.inv.length > 1 ? `<span class="inv-ord"><button data-a="mvitem" data-i="${i}" data-d="-1"${i ? '' : ' disabled'} aria-label="Subir ${esc(it.nome)}">▲</button><button data-a="mvitem" data-i="${i}" data-d="1"${i < A.inv.length - 1 ? '' : ' disabled'} aria-label="Descer ${esc(it.nome)}">▼</button></span>` : ''}<div class="inv-corpo"><b>${esc(it.nome)}${it.per ? ` <span class="dim small">(${esc(it.per)})</span>` : ''}</b><div class="inv-tags">${it.tipo === 'item' && !usaPericia(it) ? `<div class="mini-step"><button data-a="qtd" data-i="${i}" data-d="-1">−</button><b>${it.qtd || 1}</b><button data-a="qtd" data-i="${i}" data-d="1">＋</button></div>` : ''}<span class="tag mono" title="categoria efetiva">cat ${catEfetiva(it)}</span><span class="tag mono">${espItem(it)} esp</span></div></div><button class="tag red" data-a="rmitem" data-i="${i}" title="Remover">✕</button></div>
         ${it.nota ? `<div class="small muted">${esc(it.nota)}</div>` : ''}
         ${toggles.length ? `<div class="inv-flags small">${toggles.join('')}</div>` : ''}
         ${usaPericia(it) ? `<select class="campo mini" data-as="inv.${i}.per" style="margin-top:6px"><option value="">— para qual perícia? —</option>${PERICIAS.filter(p => p.nome !== 'Luta' && p.nome !== 'Pontaria' && (it.nome !== 'Kit de perícia' || p.kit)).map(p => `<option ${it.per === p.nome ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select>` : ''}
@@ -1771,6 +1778,7 @@ const BUFFS_RAPIDOS = [
   { nome: 'Cobertura total (+10 Def)', r: 1, mods: [['def', '+10']] }
 ];
 
+const itemEquipado = it => it.tipo === 'arma' ? !!it.emp : it.tipo === 'prot' && it.usando !== false;
 function acaoAgente(t) {
   const ds = t.dataset, c = classeA();
   switch (ds.a) {
@@ -1836,6 +1844,13 @@ function acaoAgente(t) {
     case 'rmcond': A.cond.splice(+ds.i, 1); break;
     case 'rmritual': A.rituais.splice(+ds.i, 1); break;
     case 'rmitem': { const it = A.inv[+ds.i]; if (it && !confirm(`Remover ${it.nome} do inventário?`)) return; A.inv.splice(+ds.i, 1); break; }
+    case 'mvitem': {
+      const i = +ds.i, j = i + +ds.d; if (!A.inv[i] || !A.inv[j]) return;
+      [A.inv[i], A.inv[j]] = [A.inv[j], A.inv[i]];
+      setTimeout(() => { const x = document.querySelectorAll('#inv-itens > .inv')[j]; if (x && x.animate) x.animate([{ background: 'rgba(193,18,31,.35)' }, { background: 'transparent' }], 700); }, 0);
+      break;
+    }
+    case 'equiptopo': A.inv = [...A.inv.filter(itemEquipado), ...A.inv.filter(x => !itemEquipado(x))]; break;
     case 'qtd': { const it = A.inv[+ds.i]; it.qtd = Math.max(0, (it.qtd || 1) + +ds.d); if (!it.qtd) { if (confirm(`Acabou ${it.nome}. Remover do inventário?`)) A.inv.splice(+ds.i, 1); else it.qtd = 1; } break; }
     case 'usando': A.inv[+ds.i].usando = t.checked; break;
     case 'flag': { const it = A.inv[+ds.i]; it[ds.f] = t.checked; if (ds.f === 'emp' && t.checked && A.inv.filter(i => i.emp).length > 2) aviso('⚠ Você só empunha 2 itens ao mesmo tempo.'); break; }
@@ -2369,22 +2384,24 @@ function tituloSeletor(s) {
     || (k.startsWith('ef-alvo') ? 'O que o efeito muda' : 'Escolher');
 }
 
-/* pré-requisitos: true cumpre, false não cumpre, null não dá para saber pela ficha */
-function cumprePre(pre, nex) {
+/* `fora` = o que está neste espaço agora: sai ao trocar, então não conta para o pré-requisito.
+   pré-requisitos: true cumpre, false não cumpre, null não dá para saber pela ficha */
+function cumprePre(pre, nex, fora) {
+  const sem = L => { const i = L.indexOf(fora); return i < 0 ? L : L.filter((x, j) => j !== i); };
   const at = attrsFinais(), res = pre.split(/,\s*/).map(p => {
     let m;
     if ((m = p.match(/^(Agi|For|Int|Pre|Vig) (\d)$/i))) return at[m[1].toUpperCase()] >= +m[2];
     if ((m = p.match(/^NEX (\d+)%$/i))) return nex >= +m[1];
     if ((m = p.match(/^treinado em (.+)$/i))) { const ou = / ou /.test(m[1]), L = m[1].split(/ ou | e /).map(n => !!A.pericias[n]); return ou ? L.some(Boolean) : L.every(Boolean); }
-    if ((m = p.match(/^(Conhecimento|Energia|Morte|Sangue) (\d)$/))) { const tem = paranormais(); return tem.filter(x => elemPar(x) === m[1]).length >= +m[2] ? true : tem.includes('Aprender Ritual') ? null : false; }
+    if ((m = p.match(/^(Conhecimento|Energia|Morte|Sangue) (\d)$/))) { const tem = sem(paranormais()); return tem.filter(x => elemPar(x) === m[1]).length >= +m[2] ? true : tem.includes('Aprender Ritual') ? null : false; }
     const nome = p.replace(/ \(.*\)$/, '');
-    return poderesClasse().includes(nome);
+    return sem(poderesClasse()).includes(nome);
   });
   return res.includes(false) ? false : res.includes(null) ? null : true;
 }
-function tagPre(pre, nex) {
+function tagPre(pre, nex, fora) {
   if (!pre) return [];
-  const ok = cumprePre(pre, nex);
+  const ok = cumprePre(pre, nex, fora);
   return [[(ok ? '✓ ' : ok === false ? '✗ ' : '') + 'Precisa: ' + pre, ok ? 'var(--ok)' : ok === false ? 'var(--red-hi)' : 'var(--warn)']];
 }
 
@@ -2406,12 +2423,12 @@ function infoOpcao(s, o) {
   if (v === '' && k !== 'dmg-tipo') return R0;
   if (a === 'poderes' || k === 'versat') {
     if (v.startsWith('trilha:')) { const t = classeA().trilhas.find(x => x.nome === v.slice(7)); return t ? mais({ nome: t.nome, txt: `${t.niveis[0][1]}: ${t.niveis[0][2]}`, tags: [['1º poder da trilha']] }) : R0; }
-    const p = classeA().poderes.find(x => x.nome === v); return p ? mais({ nome: p.nome, txt: p.texto, tags: tagPre(p.pre, a === 'poderes' ? +b : A.nex), bloq: jaTem(p.nome) }) : R0;
+    const p = classeA().poderes.find(x => x.nome === v); return p ? mais({ nome: p.nome, txt: p.texto, tags: tagPre(p.pre, a === 'poderes' ? +b : A.nex, s.value), bloq: jaTem(p.nome) }) : R0;
   }
-  if (a === 'transc' && /^exp/.test(b)) { const p = poderOutraClasse(v); return p ? mais({ nome: p.nome, txt: p.texto, tags: tagPre(p.pre, A.nex), bloq: jaTem(p.nome) }) : R0; }
+  if (a === 'transc' && /^exp/.test(b)) { const p = poderOutraClasse(v); return p ? mais({ nome: p.nome, txt: p.texto, tags: tagPre(p.pre, A.nex, s.value), bloq: jaTem(p.nome) }) : R0; }
   if (a === 'transc') {
     const p = PODERES_PARANORMAIS.find(x => x.nome === v); if (!p) return R0;
-    return mais({ nome: p.nome, txt: p.texto, cor: COR[p.el], tags: [[p.el, COR[p.el]], ...(/2ª vez/.test(o.textContent) ? [['2ª vez: Afinidade', 'var(--ok)']] : tagPre(p.pre, A.nex))], bloq: o.disabled ? 'Você já tem' : '' });
+    return mais({ nome: p.nome, txt: p.texto, cor: COR[p.el], tags: [[p.el, COR[p.el]], ...(/2ª vez/.test(o.textContent) ? [['2ª vez: Afinidade', 'var(--ok)']] : tagPre(p.pre, A.nex, s.value))], bloq: o.disabled ? 'Você já tem' : '' });
   }
   if (k === 'origem') { const x = ORIGENS.find(y => y.nome === v); return x ? mais({ txt: `${x.poder}: ${x.texto}`, tags: [['Perícias: ' + x.pericias]] }) : R0; }
   if (k === 'trilha') { const t = classeA().trilhas.find(x => x.nome === v); return t ? mais({ txt: t.desc, lista: t.niveis.map(([n, nm, tx]) => [n + '% ' + nm, tx]) }) : R0; }
