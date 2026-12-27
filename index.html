@@ -473,7 +473,7 @@ const CLASSES = [
       { nome: 'Segurar o Gatilho', pre: 'NEX 60%', texto: 'Ao acertar com arma de fogo, pode atacar de novo o mesmo alvo pagando 2 PE por ataque já feito no turno (2, depois 4…), até errar ou atingir o limite de PE.' },
       { nome: 'Sentido Tático', pre: 'Int 2, treinado em Percepção e Tática', texto: 'Ação de movimento + 2 PE: bônus na Defesa e resistências igual ao seu Intelecto até o fim da cena.' },
       { nome: 'Tanque de Guerra', pre: 'Proteção Pesada', texto: 'Com proteção pesada, a Defesa e a RD dela aumentam em +2.' },
-      { nome: 'Tiro Certeiro', pre: 'treinado em Pontaria', texto: 'Com armas de disparo, soma AGI no dano e ignora a penalidade por atirar em alvo em corpo a corpo.' },
+      { nome: 'Tiro Certeiro', pre: 'treinado em Pontaria', texto: 'Com armas de disparo ou de fogo, soma AGI no dano e ignora a penalidade por atirar em alvo em corpo a corpo.' },
       { nome: 'Tiro de Cobertura', texto: 'Ação padrão + 1 PE: Pontaria contra a Vontade de um ser no alcance. Se vencer, ele não sai do lugar e sofre –5 nos ataques até seu próximo turno (efeito de medo).' },
       { nome: 'Transcender', texto: 'Recebe um poder paranormal, mas não ganha Sanidade neste aumento de NEX. Pode repetir.' },
       { nome: 'Treinamento em Perícia', texto: 'Torna-se treinado em 2 perícias. A partir de NEX 35% pode virar veterano; a partir de 70%, expert. Pode repetir.' }
@@ -1345,7 +1345,7 @@ function ataqueInfo(it, sel = {}) {
   if (fogo && A.origem === 'Militar') addF(2, 'Para Bellum');
   if (fogo && cp.includes('Balística Avançada')) addF(2, 'Balística Avançada');
   if ((cac || disp) && cp.includes('Ninja Urbano')) addF(2, 'Ninja Urbano');
-  if (disp && cp.includes('Tiro Certeiro')) addF(at.AGI, 'Tiro Certeiro');
+  if ((disp || fogo) && cp.includes('Tiro Certeiro')) addF(at.AGI, 'Tiro Certeiro');
   if (temTrilha('Atirador de Elite') && fogo && /Balas longas/i.test(a[10])) addF(at.INT, 'Mira de Elite');
   if (ms.includes('Cruel')) addF(2, 'Cruel');
   addF(M.dano, 'efeitos');
