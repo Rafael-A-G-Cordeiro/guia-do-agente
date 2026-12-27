@@ -1191,11 +1191,13 @@ function derivados() {
   });
   if (pesada && cp.includes('Tanque de Guerra')) { prot += 2; rdArm += 2; bon.push('Tanque de Guerra +2 Def/RD'); }
   let def = 10 + at.AGI + prot;
+  const defPartes = [['Base', 10], ['Agilidade', at.AGI]], parteDef = (nome, v) => { if (v) defPartes.push([nome, v]); };
+  if (pesada && cp.includes('Tanque de Guerra')) { parteDef('Proteção', prot - 2); parteDef('Tanque de Guerra', 2); } else parteDef('Proteção', prot);
   if (prot) bon.push(`Proteção +${prot} Def`);
-  if (A.origem === 'Policial') { def += 2; bon.push('Patrulha +2 Def'); }
-  if (cp.includes('Reflexos Defensivos')) { def += 2; bon.push('Reflexos Defensivos +2 Def'); }
-  if (pp.includes('Precognição')) { def += 2; bon.push('Precognição +2 Def'); }
-  if (aj.def) { def += aj.def; bon.push(`ajuste ${sinal(aj.def)} Def`); }
+  if (A.origem === 'Policial') { def += 2; parteDef('Patrulha', 2); bon.push('Patrulha +2 Def'); }
+  if (cp.includes('Reflexos Defensivos')) { def += 2; parteDef('Reflexos Defensivos', 2); bon.push('Reflexos Defensivos +2 Def'); }
+  if (pp.includes('Precognição')) { def += 2; parteDef('Precognição', 2); bon.push('Precognição +2 Def'); }
+  if (aj.def) { def += aj.def; parteDef('Ajuste manual', aj.def); bon.push(`ajuste ${sinal(aj.def)} Def`); }
 
   let carga = at.FOR > 0 ? at.FOR * 5 : 2;
   if (temTrilha('Técnico')) { carga += at.INT; bon.push(`Inventário Otimizado +${at.INT} carga`); }
@@ -1206,13 +1208,13 @@ function derivados() {
   const rd = {};
   const addRd = (tipo, v) => { rd[tipo] = (rd[tipo] || 0) + v; };
   if (rdArm) ['Balístico', 'Corte', 'Impacto', 'Perfuração'].forEach(x => addRd(x, rdArm));
-  if (machucado && trilhaN('Tropa de Choque', 99)) { def += 5; addRd('Todos', 5); bon.push('Inquebrável (machucado) +5 Def, RD 5'); }
+  if (machucado && trilhaN('Tropa de Choque', 99)) { def += 5; parteDef('Inquebrável', 5); addRd('Todos', 5); bon.push('Inquebrável (machucado) +5 Def, RD 5'); }
   if (A.origem === 'Teórico da Conspiração' && at.INT > 0) addRd('Mental', at.INT);
   if (trilhaN('Intuitivo', 65)) { addRd('Mental', 10); addRd('Paranormal', 10); }
   if (M.rd) addRd('Todos', M.rd);
   pp.filter(p => /^Resistir a/.test(p)).forEach(() => addRd('Elemento escolhido', 10));
 
-  def += M.def; if (sobre) def -= 5;
+  def += M.def; parteDef('Efeitos e condições', M.def); if (sobre) { def -= 5; parteDef('Sobrecarga', -5); }
   let desl = 9 + M.desl + (aj.desl || 0) - (sobre ? 3 : 0);
   if (M.mov.lento) desl = desl / 2; if (M.mov.caido) desl = 1.5; if (M.mov.imovel) desl = 0;
   lim += M.lim + (aj.lim || 0);
@@ -1220,7 +1222,7 @@ function derivados() {
   const penCarga = (sobre ? 5 : 0) + (pesada ? 5 : 0);
   // Intuitivo (Presença Poderosa): soma Presença ao limite de PE, só para conjurar.
   const limRit = Math.max(1, lim) + (trilhaN('Intuitivo', 40) ? at.PRE : 0);
-  return { pv, pe, san, def, lim: Math.max(1, lim), limRit, carga, esp, sobre, dt, dtRit, bon, at, n, M, rd, desl, penCarga, semProfProt, antibomba, machucado, pesada };
+  return { pv, pe, san, def, defPartes, lim: Math.max(1, lim), limRit, carga, esp, sobre, dt, dtRit, bon, at, n, M, rd, desl, penCarga, semProfProt, antibomba, machucado, pesada };
 }
 function valorAtual(k, max) { const v = A.atual[k]; return v == null ? max : Math.max(0, Math.min(v, max)); }
 
@@ -1646,6 +1648,7 @@ R.agente = () => {
     <div class="calc-res" style="margin-top:0"><div><div class="k">Defesa</div><div class="v">${D.def}</div></div><div><div class="k">Desprevenido</div><div class="v">${conds.includes('Desprevenido') ? D.def : D.def - 5}</div></div>
       <div><div class="k">Com esquiva</div><div class="v">${A.pericias.Reflexos ? D.def + refl.bonus : '—'}</div></div><div><div class="k">Bloqueio (RD)</div><div class="v">${A.pericias.Fortitude ? fort.bonus + (temTrilha('Tropa de Choque') ? at.VIG : 0) : '—'}</div></div>
       <div><div class="k">Deslocamento</div><div class="v">${D.desl}m</div></div><div><div class="k">Limite PE</div><div class="v">${D.lim}</div></div><div><div class="k">DT habilid.</div><div class="v">${D.dt}</div></div><div><div class="k">DT rituais</div><div class="v">${D.dtRit}</div></div></div>
+    <p class="small muted" id="conta-def" style="margin:8px 0 0"><b>Defesa ${D.def}</b> = ${D.defPartes.map(([n, v], i) => `${i ? (v < 0 ? '– ' : '+ ') : ''}${Math.abs(v)} <span class="dim">${esc(n)}</span>`).join(' ')}${A.pericias.Reflexos ? `<br><b>Com esquiva ${D.def + refl.bonus}</b>: soma ${sinal(refl.bonus)} de Reflexos contra um ataque, gastando a reação.` : ''}</p>
     <label class="lbl">Testes de resistência e reflexos (toque para rolar)</label>
     <div class="def-grid">${dadoBtn('Fortitude', fort)}${dadoBtn('Reflexos', refl)}${dadoBtn('Vontade', vont)}${dadoBtn('Iniciativa', ini)}${dadoBtn('Percepção', perc)}</div>
     <label class="lbl">Resistência a dano (RD)</label>
